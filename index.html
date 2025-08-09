@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Intermediate English Vocabulary Game</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
+</head>
+<body class="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
+  <div id="root"></div>
+
+  <!-- React + ReactDOM -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/17.0.2/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/17.0.2/umd/react-dom.production.min.js"></script>
+  <!-- Babel (so we can keep JSX in one file for easy hosting) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/6.26.0/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // Utility helpers
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function sample(arr, n) {
+      return shuffle(arr).slice(0, Math.min(n, arr.length));
+    }
+
+    function escapeRegExp(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // Data: Intermediate English Vocabulary
+    const WORD_BANK = [
+      { word: "abundant", pos: "adj", definition: "existing in large quantities; more than enough", sentence: "The region has abundant rainfall, so crops grow easily." },
+      { word: "adapt", pos: "verb", definition: "to adjust to new conditions or a new use", sentence: "New employees must adapt quickly to the company's culture." },
+      { word: "advocate", pos: "verb", definition: "to publicly support a cause or policy", sentence: "She continues to advocate for fair wages." },
+      { word: "allocate", pos: "verb", definition: "to distribute resources or duties for a purpose", sentence: "The manager will allocate more funds to research." },
+      { word: "alter", pos: "verb", definition: "to change or modify", sentence: "We had to alter our plans due to the weather." },
+      { word: "ambiguous", pos: "adj", definition: "having more than one possible meaning; unclear", sentence: "His instructions were so ambiguous that no one knew what to do." },
+      { word: "amend", pos: "verb", definition: "to make changes in order to improve; to revise", sentence: "The committee agreed to amend the proposal." },
+      { word: "apparent", pos: "adj", definition: "clearly visible or understood; obvious", sentence: "It was apparent that the team needed more training." },
+      { word: "assess", pos: "verb", definition: "to evaluate or estimate the nature, ability, or quality of", sentence: "The teacher will assess your progress at the end of the term." },
+      { word: "attain", pos: "verb", definition: "to achieve or reach a goal", sentence: "With hard work, you can attain fluency." },
+      { word: "attribute", pos: "verb", definition: "to regard something as being caused by", sentence: "They attribute the success to careful planning." },
+      { word: "aware", pos: "adj", definition: "having knowledge of a situation or fact", sentence: "Are you aware of the updated schedule?" },
+      { word: "coherent", pos: "adj", definition: "logical and consistent", sentence: "Her presentation was coherent and persuasive." },
+      { word: "coincide", pos: "verb", definition: "to happen at the same time", sentence: "The festival will coincide with the school holiday." },
+      { word: "compatible", pos: "adj", definition: "able to exist or work together without conflict", sentence: "The software is not compatible with older devices." },
+      { word: "compile", pos: "verb", definition: "to collect and put together", sentence: "He will compile the data into a single report." },
+      { word: "comprehensive", pos: "adj", definition: "complete and covering all or nearly all elements", sentence: "We need a comprehensive plan for the project." },
+      { word: "conducive", pos: "adj", definition: "making a certain situation likely or possible", sentence: "The quiet room is conducive to studying." },
+      { word: "contradict", pos: "verb", definition: "to say the opposite of; to be in conflict with", sentence: "His actions contradict his words." },
+      { word: "crucial", pos: "adj", definition: "extremely important or necessary", sentence: "Good communication is crucial to teamwork." },
+      { word: "decline", pos: "verb", definition: "to decrease or become worse; or to politely refuse", sentence: "Sales began to decline after the price increase." },
+      { word: "deduce", pos: "verb", definition: "to reach a conclusion by reasoning", sentence: "From the evidence, we can deduce that he was present." },
+      { word: "depict", pos: "verb", definition: "to show or represent in a picture or in words", sentence: "The novel depicts life in a small village." },
+      { word: "derive", pos: "verb", definition: "to get or obtain from a source", sentence: "Many English words derive from Latin." },
+      { word: "diminish", pos: "verb", definition: "to become smaller or less", sentence: "The pain should diminish within a few hours." },
+      { word: "discrete", pos: "adj", definition: "separate and distinct", sentence: "The process has three discrete stages." },
+      { word: "disrupt", pos: "verb", definition: "to interrupt or cause disorder", sentence: "The storm may disrupt flight schedules." },
+      { word: "diverse", pos: "adj", definition: "showing a great deal of variety; very different", sentence: "The city is known for its diverse population." },
+      { word: "elaborate", pos: "adj", definition: "having many detailed parts; carefully planned", sentence: "They built an elaborate model of the city." },
+      { word: "emerge", pos: "verb", definition: "to come into view or become known", sentence: "New problems may emerge during testing." },
+      { word: "emphasize", pos: "verb", definition: "to give special importance to something", sentence: "The coach emphasized the need for discipline." },
+      { word: "encounter", pos: "verb", definition: "to meet unexpectedly or to experience", sentence: "We may encounter delays along the way." },
+      { word: "enhance", pos: "verb", definition: "to improve or increase in value, quality, or attractiveness", sentence: "Adding visuals will enhance your report." },
+      { word: "ensure", pos: "verb", definition: "to make certain that something will happen", sentence: "Please ensure all doors are locked." },
+      { word: "equivalent", pos: "adj", definition: "equal in value, amount, function, or meaning", sentence: "One euro is not equivalent to one dollar." },
+      { word: "feasible", pos: "adj", definition: "possible and practical to do easily or conveniently", sentence: "The plan is ambitious but feasible." },
+      { word: "fluctuate", pos: "verb", definition: "to change level or amount frequently", sentence: "Prices fluctuate with the season." },
+      { word: "foster", pos: "verb", definition: "to encourage the development of something", sentence: "The program aims to foster creativity." },
+      { word: "genuine", pos: "adj", definition: "real and not fake; sincere", sentence: "He showed genuine interest in our work." },
+      { word: "implement", pos: "verb", definition: "to put a plan or decision into effect", sentence: "The company will implement the new policy next month." },
+      { word: "implicit", pos: "adj", definition: "suggested though not directly expressed", sentence: "There was implicit trust between them." },
+      { word: "incentive", pos: "noun", definition: "something that motivates a person to do something", sentence: "The bonus is an incentive to work hard." },
+      { word: "incline", pos: "verb", definition: "to slope or lean; also, to feel willing or disposed toward", sentence: "The road begins to incline near the hill." },
+      { word: "inevitable", pos: "adj", definition: "certain to happen; unavoidable", sentence: "Some mistakes are inevitable when you start." },
+      { word: "inhibit", pos: "verb", definition: "to hinder, restrain, or prevent an action", sentence: "Fear can inhibit creativity." },
+      { word: "integrate", pos: "verb", definition: "to combine parts to make a whole", sentence: "We need to integrate the new software with our system." },
+      { word: "intervene", pos: "verb", definition: "to get involved in order to prevent or change something", sentence: "The teacher had to intervene in the argument." },
+      { word: "justify", pos: "verb", definition: "to show or prove to be right or reasonable", sentence: "Can you justify your decision?" }
+    ];
+
+    // Build cloze by replacing the exact word (case-insensitive, whole word) with blanks
+    function buildClozeSentence(entry) {
+      const w = entry.word;
+      const regex = new RegExp(`\\b${escapeRegExp(w)}\\b`, "gi");
+      if (!regex.test(entry.sentence)) return null;
+      return entry.sentence.replace(regex, "____");
+    }
+
+    function makeQuestionFromEntry(entry, type, pool) {
+      if (type === "cloze") {
+        const cloze = buildClozeSentence(entry);
+        if (!cloze) return null;
+        const distractors = sample(
+          pool.filter((w) => w.word !== entry.word).map((w) => w.word),
+          3
+        );
+        const options = shuffle([entry.word, ...distractors]);
+        return {
+          id: `${entry.word}-cloze`,
+          type: "cloze",
+          prompt: cloze,
+          pos: entry.pos,
+          correct: entry.word,
+          options,
+          entry,
+        };
+      }
+      // definition question
+      const distractors = sample(
+        pool
+          .filter((w) => w.word !== entry.word)
+          .filter((w) => w.pos === entry.pos || Math.random() < 0.5)
+          .map((w) => w.word),
+        3
+      );
+      const options = shuffle([entry.word, ...distractors]);
+      return {
+        id: `${entry.word}-def`,
+        type: "definition",
+        prompt: entry.definition,
+        pos: entry.pos,
+        correct: entry.word,
+        options,
+        entry,
+      };
+    }
+
+    function makeQuiz({ count, includeDefinition, includeCloze, pool }) {
+      const selected = sample(pool, count);
+      const allowedTypes = [
+        ...(includeDefinition ? ["definition"] : []),
+        ...(includeCloze ? ["cloze"] : []),
+      ];
+      const types = allowedTypes.length ? allowedTypes : ["definition"];
+      const questions = [];
+      for (let i = 0; i < selected.length; i++) {
+        const entry = selected[i];
+        const tryTypes = shuffle(types.slice());
+        let q = null;
+        for (const t of tryTypes) {
+          q = makeQuestionFromEntry(entry, t, pool);
+          if (q) break;
+        }
+        if (!q) q = makeQuestionFromEntry(entry, "definition", pool);
+        questions.push(q);
+      }
+      return questions;
+    }
+
+    function useCountdown(active, seconds, onExpire, deps = []) {
+      const [timeLeft, setTimeLeft] = useState(seconds);
+      const savedExpire = useRef(onExpire);
+      useEffect(() => {
+        savedExpire.current = onExpire;
+      }, [onExpire]);
+      useEffect(() => {
+        setTimeLeft(seconds);
+      }, deps);
+      useEffect(() => {
+        if (!active) return;
+        if (seconds <= 0) return;
+        setTimeLeft(seconds);
+        const id = setInterval(() => {
+          setTimeLeft((t) => {
+            if (t <= 1) {
+              clearInterval(id);
+              savedExpire.current?.();
+              return 0;
+            }
+            return t - 1;
+          });
+        }, 1000);
+        return () => clearInterval(id);
+      }, [active, seconds, ...deps]);
+      return [timeLeft, setTimeLeft];
+    }
+
+    function ProgressBar({ current, total }) {
+      const pct = total > 0 ? (current / total) * 100 : 0;
+      return (
+        <div className="w-full bg-gray-200 rounded-full h-2">
+          <div
+            className="h-2 rounded-full bg-indigo-500 transition-all"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      );
+    }
+
+    function Header() {
+      return (
+        <div className="text-center mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Intermediate English Vocabulary</h1>
+          <p className="text-gray-600 mt-2">Practice with definitions and fill-in-the-blank questions. Keyboard: 1–4 to answer, H for hint, N for next.</p>
+        </div>
+      );
+    }
+
+    function StartScreen({ onStart }) {
+      const [count, setCount] = useState(12);
+      const [includeDefinition, setIncludeDefinition] = useState(true);
+      const [includeCloze, setIncludeCloze] = useState(true);
+      const [timed, setTimed] = useState(false);
+      const [seconds, setSeconds] = useState(25);
+
+      useEffect(() => {
+        if (!includeDefinition && !includeCloze) setIncludeDefinition(true);
+      }, [includeDefinition, includeCloze]);
+
+      return (
+        <div className="max-w-2xl mx-auto bg-white shadow-md rounded-xl p-5">
+          <Header />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Number of questions</label>
+              <select
+                className="mt-1 w-full border rounded-md p-2"
+                value={count}
+                onChange={(e) => setCount(Number(e.target.value))}
+              >
+                {[8, 10, 12, 15, 20].map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Question types</label>
+              <div className="mt-1 flex items-center gap-4">
+                <label className="inline-flex items-center gap-2">
+                  <input type="checkbox" checked={includeDefinition} onChange={(e) => setIncludeDefinition(e.target.checked)} />
+                  <span>Definitions</span>
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input type="checkbox" checked={includeCloze} onChange={(e) => setIncludeCloze(e.target.checked)} />
+                  <span>Fill-in-the-blank</span>
+                </label>
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-gray-700">Timer</label>
+              <div className="mt-1 flex flex-wrap items-center gap-4">
+                <label className="inline-flex items-center gap-2">
+                    <input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
+                    <span>Enable per-question timer</span>
+                </label>
+                {timed && (
+                  <select className="border rounded-md p-2" value={seconds} onChange={(e) => setSeconds(Number(e.target.value))}>
+                    {[15, 20, 25, 30, 45].map((s) => (
+                      <option key={s} value={s}>{s} seconds</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+            <div className="text-sm text-gray-600">
+              Includes a curated bank of intermediate-level words. You can tweak questions or add words in the code.
+            </div>
+            <button
+              onClick={() => onStart({ count, includeDefinition, includeCloze, timed, seconds })}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-md font-semibold"
+            >
+              Start Game
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function Game({ settings, onFinish, pool }) {
+      const questions = useMemo(
+        () => makeQuiz({ count: settings.count, includeDefinition: settings.includeDefinition, includeCloze: settings.includeCloze, pool }),
+        [settings, pool]
+      );
+
+      const [index, setIndex] = useState(0);
+      const [selected, setSelected] = useState(null);
+      const [usedHint, setUsedHint] = useState(false);
+      const [score, setScore] = useState(0);
+      const [results, setResults] = useState([]);
+
+      const current = questions[index];
+      const total = questions.length;
+
+      const timed = settings.timed;
+      const seconds = settings.seconds;
+      const [timeLeft, setTimeLeft] = useCountdown(
+        timed && selected === null,
+        seconds,
+        () => handleTimeUp(),
+        [index]
+      );
+
+      function handleChoose(choice) {
+        if (selected !== null) return;
+        setSelected(choice);
+        const isCorrect = choice === current.correct;
+        const points = isCorrect ? (usedHint ? 0.5 : 1) : 0;
+        setScore((s) => s + points);
+        setResults((r) => [
+          ...r,
+          {
+            id: current.id,
+            word: current.entry.word,
+            type: current.type,
+            correct: current.correct,
+            choice,
+            usedHint,
+            pos: current.pos,
+            definition: current.entry.definition,
+            sentence: current.entry.sentence,
+            timeUsed: timed ? (seconds - timeLeft) : null,
+          },
+        ]);
+      }
+
+      function handleTimeUp() {
+        if (selected !== null) return;
+        setSelected("__TIMEOUT__");
+        setResults((r) => [
+          ...r,
+          {
+            id: current.id,
+            word: current.entry.word,
+            type: current.type,
+            correct: current.correct,
+            choice: null,
+            usedHint,
+            pos: current.pos,
+            definition: current.entry.definition,
+            sentence: current.entry.sentence,
+            timeUsed: seconds,
+          },
+        ]);
+      }
+
+      function next() {
+        if (index + 1 < total) {
+          setIndex(index + 1);
+          setSelected(null);
+          setUsedHint(false);
+        } else {
+          onFinish({ score, total, results });
+        }
+      }
+
+      useEffect(() => {
+        function onKey(e) {
+          if (["1", "2", "3", "4"].includes(e.key)) {
+            const idx = Number(e.key) - 1;
+            if (current && current.options[idx] !== undefined) handleChoose(current.options[idx]);
+          } else if (e.key.toLowerCase() === "h") {
+            if (!usedHint && selected === null) setUsedHint(true);
+          } else if (e.key.toLowerCase() === "n") {
+            if (selected !== null) next();
+          }
+        }
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [current, selected, usedHint]);
+
+      if (!current) return null;
+
+      const isAnswered = selected !== null;
+      const isCorrect = selected === current.correct;
+      const showTimer = timed;
+
+      const hintText = usedHint
+        ? `Hint: part of speech = ${current.pos}; first letter = ${current.correct[0].toUpperCase()}`
+        : "";
+
+      return (
+        <div className="max-w-3xl mx-auto bg-white shadow-md rounded-xl p-5">
+          <Header />
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div className="text-sm text-gray-600">Question {index + 1} / {total}</div>
+            <div className="flex-1 mx-4"><ProgressBar current={index + (isAnswered ? 1 : 0)} total={total} /></div>
+            <div className="text-sm font-semibold text-indigo-700">Score: {score.toFixed(1)}</div>
+          </div>
+
+          {showTimer && (
+            <div className="mb-4 flex items-center justify-between">
+              <div className="text-gray-600 text-sm">Time left</div>
+              <div className={`text-lg font-bold ${timeLeft <= 5 ? "text-red-600" : "text-gray-800"}`}>{timeLeft}s</div>
+            </div>
+          )}
+
+          <div className="bg-gray-50 rounded-lg p-4 border">
+            <div className="uppercase tracking-wide text-xs text-gray-500 font-semibold mb-2">
+              {current.type === "definition" ? "Choose the word that matches the definition" : "Choose the word that best completes the sentence"}
+            </div>
+            <div className="text-gray-900 text-lg">
+              <>
+                <span className="italic text-gray-700">({current.pos})</span> {current.prompt}
+              </>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {current.options.map((opt, i) => {
+              const chosen = selected === opt;
+              const correct = isAnswered && opt === current.correct;
+              const wrong = isAnswered && chosen && !correct;
+              return (
+                <button
+                  key={opt}
+                  onClick={() => handleChoose(opt)}
+                  disabled={isAnswered}
+                  className={`text-left px-4 py-3 rounded-md border transition shadow-sm hover:shadow ${
+                    correct
+                      ? "bg-green-100 border-green-400 text-green-900"
+                      : wrong
+                      ? "bg-red-100 border-red-400 text-red-900"
+                      : "bg-white border-gray-300 hover:border-indigo-400"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="font-medium">{i + 1}. {opt}</span>
+                    {correct && <span className="text-green-700 text-sm font-semibold">Correct</span>}
+                    {wrong && <span className="text-red-700 text-sm font-semibold">Your choice</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => setUsedHint(true)}
+              disabled={usedHint || isAnswered}
+              className={`px-3 py-2 rounded-md border text-sm ${usedHint || isAnswered ? "bg-gray-100 text-gray-400 border-gray-200" : "bg-yellow-50 border-yellow-300 text-yellow-800 hover:bg-yellow-100"}`}
+            >
+              {usedHint ? "Hint used (-0.5)" : "Use hint (-0.5) [H]"}
+            </button>
+            <button
+              onClick={next}
+              disabled={!isAnswered}
+              className={`px-4 py-2 rounded-md text-sm font-semibold ${isAnswered ? "bg-indigo-600 text-white hover:bg-indigo-700" : "bg-gray-200 text-gray-500"}`}
+            >
+              {index + 1 < total ? "Next [N]" : "Finish"}
+            </button>
+            {usedHint && !isAnswered && (
+              <span className="text-sm text-gray-600">{hintText}</span>
+            )}
+          </div>
+
+          {isAnswered && (
+            <div className="mt-5 bg-white border rounded-lg p-4">
+              <div className="font-semibold mb-1">Explanation</div>
+              <div className="text-gray-800">
+                <span className="font-semibold">{current.entry.word}</span> ({current.pos}): {current.entry.definition}
+              </div>
+              <div className="mt-2 text-gray-700">
+                Example: {current.entry.sentence.replace(new RegExp(current.entry.word, "gi"), (m) => `【${m}】`)}
+              </div>
+              {selected === "__TIMEOUT__" && (
+                <div className="mt-2 text-red-700 text-sm">Time's up on this one.</div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function Results({ summary, onRestart }) {
+      const { score, total, results } = summary;
+      const correctCount = results.filter((r) => r.choice === r.correct).length;
+      const accuracy = total ? Math.round((correctCount / total) * 100) : 0;
+      const mistakes = results.filter((r) => r.choice !== r.correct);
+
+      return (
+        <div className="max-w-4xl mx-auto bg-white shadow-md rounded-xl p-5">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-gray-800">Results</h2>
+            <p className="text-gray-600 mt-1">Score: <span className="font-semibold">{score.toFixed(1)}</span> / {total}</p>
+            <p className="text-gray-600">Accuracy: <span className="font-semibold">{accuracy}%</span></p>
+          </div>
+
+          {mistakes.length > 0 ? (
+            <div className="mt-6">
+              <h3 className="text-lg font-semibold text-gray-800 mb-3">Review your misses</h3>
+              <div className="grid md:grid-cols-2 gap-3">
+                {mistakes.map((m) => (
+                  <div key={m.id} className="border rounded-lg p-3 bg-gray-50">
+                    <div className="flex items-center justify-between">
+                      <div className="font-semibold text-gray-900">{m.word} <span className="text-xs text-gray-600">({m.pos})</span></div>
+                      <div className="text-xs">
+                        {m.choice === null ? <span className="text-red-600">Timed out</span> : (
+                          <span className="text-red-600">Your answer: {m.choice}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-gray-800 text-sm mt-1">Definition: {m.definition}</div>
+                    <div className="text-gray-700 text-sm mt-1">Example: {m.sentence}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 bg-green-50 text-green-800 border border-green-300 rounded-lg p-4">Amazing! You answered everything correctly.</div>
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-3 justify-center">
+            <button onClick={onRestart} className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-md font-semibold">Play Again</button>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [stage, setStage] = useState("start"); // start | play | results
+      const [settings, setSettings] = useState(null);
+      const [summary, setSummary] = useState(null);
+
+      function handleStart(s) {
+        setSettings(s);
+        setStage("play");
+      }
+
+      function handleFinish(res) {
+        setSummary(res);
+        setStage("results");
+      }
+
+      function handleRestart() {
+        setStage("start");
+        setSettings(null);
+        setSummary(null);
+      }
+
+      return (
+        <div className="min-h-screen p-4 sm:p-6">
+          <div className="max-w-5xl mx-auto">
+            {stage === "start" && <StartScreen onStart={handleStart} />}
+            {stage === "play" && settings && (
+              <Game settings={settings} onFinish={handleFinish} pool={WORD_BANK} />
+            )}
+            {stage === "results" && summary && (
+              <Results summary={summary} onRestart={handleRestart} />
+            )}
+            <div className="max-w-3xl mx-auto text-center text-xs text-gray-500 mt-6">
+              Tip: Use 1–4 to answer, H for hint, N for next.
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>
